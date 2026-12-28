@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验金融学 · 违约债券泡沫与做空机制交互模拟器</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .tab-btn.active { background-color: #1b365d; color: #ffffff; border-color: #1b365d; }
+    .tab-btn { transition: all 0.18s ease; }
+    input[type="range"] { accent-color: #1b365d; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.75rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-[#1b365d] text-white shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 text-xs uppercase tracking-wider text-teal-300 font-semibold">
+          <span>实验金融学 · 可违约债券市场</span>
+          <span>•</span>
+          <span>交互式反事实分析平台</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold mt-0.5 tracking-tight">违约债券泡沫、稀缺性溢价与做空机制模拟器</h1>
+      </div>
+      <nav class="flex flex-wrap gap-2" aria-label="功能切换">
+        <button id="tab-empirical" class="tab-btn active px-3.5 py-2 text-sm font-medium rounded-lg border border-white/25 hover:bg-white/10">1. 实验市场实证</button>
+        <button id="tab-lab" class="tab-btn px-3.5 py-2 text-sm font-medium rounded-lg border border-white/25 text-slate-100 hover:bg-white/10">2. 制度反事实仿真</button>
+        <button id="tab-mc" class="tab-btn px-3.5 py-2 text-sm font-medium rounded-lg border border-white/25 text-slate-100 hover:bg-white/10">3. 蒙特卡洛策略仿真</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+
+    <!-- ==================== TAB 1: EMPIRICAL DATA ==================== -->
+    <section id="panel-empirical" class="space-y-6">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card p-4">
+          <div class="text-xs font-medium text-slate-500">六轮总成交量</div>
+          <div class="text-2xl font-bold text-[#1b365d] mt-1">22 <span class="text-sm font-normal text-slate-500">张</span></div>
+          <div class="text-xs text-slate-500 mt-1">15组参与 · 全部高于6.00元</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs font-medium text-slate-500">成交量加权均价 (VWAP)</div>
+          <div class="text-2xl font-bold text-teal-700 mt-1">6.4955 <span class="text-sm font-normal text-slate-500">元</span></div>
+          <div class="text-xs text-teal-600 mt-1">较理论价值 +0.4955 元 (+8.26%)</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs font-medium text-slate-500">标准化泡沫指标 (RAD / RD)</div>
+          <div class="text-2xl font-bold text-rose-600 mt-1">7.68% <span class="text-sm font-normal text-slate-500">/ +7.68%</span></div>
+          <div class="text-xs text-slate-500 mt-1">Stöckl et al. (2010) 测度标准</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs font-medium text-slate-500">第6轮理论现金/资产比</div>
+          <div class="text-2xl font-bold text-amber-600 mt-1">4.25x</div>
+          <div class="text-xs text-slate-500 mt-1">由首轮 1.11x 飙升（违约稀缺）</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">六轮成交均价、成交量与理论基准</h2>
+              <p class="text-xs text-slate-500">风险中性理论价恒为 6.00 元；中度风险厌恶（γ=2）逐轮升至 5.77 元</p>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart-emp-price"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">现金/资产比率 (C/A) 膨胀与泡沫溢价粘性</h2>
+              <p class="text-xs text-slate-500">债券因 1/6 违约率逐轮注销，叠加派息导致流动性显著过剩</p>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart-emp-ca"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Round Inspector -->
+      <div class="card p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">实验逐轮市场公告明细检索</h2>
+            <p class="text-xs text-slate-500">点击轮次按钮查看当轮所有买方报价、卖方报价、成交记录及买卖价差</p>
+          </div>
+          <div id="round-filter-group" class="flex flex-wrap gap-1.5">
+            <button data-round="0" class="round-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-[#1b365d] text-white">全部6轮</button>
+            <button data-round="1" class="round-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200">第1轮</button>
+            <button data-round="2" class="round-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200">第2轮</button>
+            <button data-round="3" class="round-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200">第3轮</button>
+            <button data-round="4" class="round-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200">第4轮</button>
+            <button data-round="5" class="round-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200">第5轮</button>
+            <button data-round="6" class="round-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200">第6轮</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                <th class="py-2.5 px-3">轮次</th>
+                <th class="py-2.5 px-3">成交量</th>
+                <th class="py-2.5 px-3">成交均价</th>
+                <th class="py-2.5 px-3">买/卖报价均值</th>
+                <th class="py-2.5 px-3">平均价差</th>
+                <th class="py-2.5 px-3">溢价率</th>
+                <th class="py-2.5 px-3">成交明细（买方+卖方+价）</th>
+              </tr>
+            </thead>
+            <tbody id="emp-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: COUNTERFACTUAL & SHORT-SELLING LAB ==================== -->
+    <section id="panel-lab" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Controls -->
+        <div class="lg:col-span-4 card p-5 space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-800">反事实参数控制台</h2>
+            <button id="btn-reset-lab" class="text-xs font-semibold text-teal-700 hover:underline">恢复实验基准</button>
+          </div>
+
+          <!-- Presets -->
+          <div class="grid grid-cols-2 gap-2">
+            <button id="preset-high-def" class="px-2.5 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700">高违约冲击 (p=25%)</button>
+            <button id="preset-short-fix" class="px-2.5 py-2 text-xs font-medium rounded-lg border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800">做空 + 稳供组合</button>
+          </div>
+
+          <!-- Sliders -->
+          <div class="space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-600">每轮违约概率 <i>p</i></span>
+                <span id="val-p" class="font-bold text-[#1b365d]">16.67% (1/6)</span>
+              </div>
+              <input id="slider-p" type="range" min="0.05" max="0.40" step="0.005" value="0.1667" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-600">每轮固定利息 <i>c</i>（元）</span>
+                <span id="val-c" class="font-bold text-[#1b365d]">1.00 元</span>
+              </div>
+              <input id="slider-c" type="range" min="0.5" max="2.5" step="0.1" value="1.0" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-600">期末兑付面值 <i>F</i>（元）</span>
+                <span id="val-F" class="font-bold text-[#1b365d]">6.00 元</span>
+              </div>
+              <input id="slider-F" type="range" min="4.0" max="10.0" step="0.5" value="6.0" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-600">CRRA 风险厌恶系数 <i>γ</i></span>
+                <span id="val-gamma" class="font-bold text-[#1b365d]">2.0</span>
+              </div>
+              <input id="slider-gamma" type="range" min="0.0" max="5.0" step="0.25" value="2.0" class="w-full" />
+            </div>
+          </div>
+
+          <hr class="border-slate-200" />
+
+          <!-- Mechanism Toggles -->
+          <div class="space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">实验制度改进开关</div>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="toggle-short" type="checkbox" class="mt-0.5 rounded border-slate-300 text-[#1b365d]" />
+              <span class="text-xs text-slate-700 leading-relaxed">
+                <strong class="text-slate-900">引入保证金做空机制</strong><br/>
+                参考 Haruvy &amp; Noussair (2006)，允许净空头至 -3 张并对称结算息/违约，显著压低正泡沫（可能触发轻度负泡沫）。
+              </span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="toggle-supply" type="checkbox" class="mt-0.5 rounded border-slate-300 text-[#1b365d]" />
+              <span class="text-xs text-slate-700 leading-relaxed">
+                <strong class="text-slate-900">修复供给萎缩（违约补券稳供）</strong><br/>
+                每轮按违约数补发新券稳定 <i>C<sub>t</sub>/A<sub>t</sub></i> ≈ 1.11，消除后期稀缺性托底溢价。
+              </span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="toggle-exp" type="checkbox" class="mt-0.5 rounded border-slate-300 text-[#1b365d]" />
+              <span class="text-xs text-slate-700 leading-relaxed">
+                <strong class="text-slate-900">混入有经验交易者</strong><br/>
+                参考 Dufwenberg et al. (2005)，衰减首轮认知混淆与高价锚定溢价。
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Right Dynamic Output -->
+        <div class="lg:col-span-8 space-y-5">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="card p-3.5">
+              <div class="text-xs text-slate-500">第1轮风险中性价值</div>
+              <div id="kpi-v1" class="text-xl font-bold text-[#1b365d] mt-0.5">6.00 元</div>
+            </div>
+            <div class="card p-3.5">
+              <div class="text-xs text-slate-500">第1轮风险厌恶估值</div>
+              <div id="kpi-ce1" class="text-xl font-bold text-amber-600 mt-0.5">5.23 元</div>
+            </div>
+            <div class="card p-3.5">
+              <div class="text-xs text-slate-500">预测平均偏差 (RD)</div>
+              <div id="kpi-sim-rd" class="text-xl font-bold text-teal-700 mt-0.5">+7.68%</div>
+            </div>
+            <div class="card p-3.5">
+              <div class="text-xs text-slate-500">第6轮现金/资产比</div>
+              <div id="kpi-sim-ca" class="text-xl font-bold text-slate-800 mt-0.5">4.25x</div>
+            </div>
+          </div>
+
+          <div class="card p-5">
+            <h2 class="text-base font-bold text-slate-800 mb-1">理论定价路径 vs. 反事实预测成交路径</h2>
+            <p class="text-xs text-slate-500 mb-3">动态对比风险中性基本面 <i>V<sub>t</sub>*</i>、CRRA 确定性等价 <i>CE<sub>t</sub>(γ)</i>、课堂真实均价与当前制度设定下的模拟价格</p>
+            <div class="relative h-80">
+              <canvas id="chart-lab"></canvas>
+            </div>
+          </div>
+
+          <div class="card p-5 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+              <h3 class="text-sm font-bold text-[#1b365d]">动态机制诊断与金融学启示（随参数实时生成）</h3>
+              <span id="diag-regime-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">基准正泡沫状态</span>
+            </div>
+            <div id="lab-insight-box" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-700 leading-relaxed">
+              <!-- Dynamically populated by updateLab() -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MONTE CARLO STRATEGY ARENA ==================== -->
+    <section id="panel-mc" class="hidden space-y-6">
+      <div class="card p-5">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="space-y-2 flex-1">
+            <h2 class="text-base font-bold text-slate-800">自定义交易策略与蒙特卡洛参数设置</h2>
+            <p class="text-xs text-slate-500">基于实测六轮均价（6.60 → 6.30 元）与 <i>p</i> = 1/6 独立违约过程，运行大样本蒙特卡洛抽样，对比典型交易策略的期望收益、波动率与尾部风险（正数表示买入，负数表示卖出）。</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 pt-2">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="mc-r1">第1轮 (6.60元)</label>
+                <input id="mc-r1" type="number" min="-3" max="3" value="0" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-md" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="mc-r2">第2轮 (6.58元)</label>
+                <input id="mc-r2" type="number" min="-3" max="3" value="-1" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-md" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="mc-r3">第3轮 (6.53元)</label>
+                <input id="mc-r3" type="number" min="-3" max="3" value="-1" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-md" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="mc-r4">第4轮 (6.40元)</label>
+                <input id="mc-r4" type="number" min="-3" max="3" value="0" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-md" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="mc-r5">第5轮 (6.35元)</label>
+                <input id="mc-r5" type="number" min="-3" max="3" value="-1" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-md" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="mc-r6">第6轮 (6.30元)</label>
+                <input id="mc-r6" type="number" min="-3" max="3" value="0" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-md" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="mc-runs">模拟次数</label>
+                <select id="mc-runs" class="w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md bg-white">
+                  <option value="2000">2,000 次</option>
+                  <option value="5000">5,000 次</option>
+                  <option value="10000">10,000 次</option>
+                  <option value="20000" selected>20,000 次（论文基准）</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div>
+            <button id="btn-run-mc" class="w-full lg:w-auto px-5 py-2.5 bg-[#1b365d] hover:bg-[#142847] text-white text-sm font-semibold rounded-lg shadow-sm transition">
+              立即运行蒙特卡洛模拟
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MC Chart -->
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">五种策略期末总财富概率分布对比</h2>
+            <p class="text-xs text-slate-500">虚线基准：初始理论期望财富 38.0 元；领跑样本 H 组实绩 46.4 元</p>
+          </div>
+          <span id="mc-status" class="text-xs font-medium text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">就绪</span>
+        </div>
+        <div class="relative h-80">
+          <canvas id="chart-mc"></canvas>
+        </div>
+      </div>
+
+      <!-- MC Stats Table -->
+      <div class="card p-5">
+        <h2 class="text-base font-bold text-slate-800 mb-3">各策略风险收益核心统计指标</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                <th class="py-2.5 px-3">策略名称</th>
+                <th class="py-2.5 px-3">期望财富</th>
+                <th class="py-2.5 px-3">标准差</th>
+                <th class="py-2.5 px-3">10%分位</th>
+                <th class="py-2.5 px-3">中位数</th>
+                <th class="py-2.5 px-3">90%分位</th>
+                <th class="py-2.5 px-3">高位突破概率 (≥45元)</th>
+                <th class="py-2.5 px-3">亏损概率 (&lt;30元)</th>
+              </tr>
+            </thead>
+            <tbody id="mc-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-3 px-4 text-center text-xs text-slate-500">
+    上海财经大学《实验金融学》小组期末研究配套模拟器 · 文献支撑：Smith et al. (1988), Lei et al. (2001), Caginalp et al. (2001), Dufwenberg et al. (2005), Haruvy &amp; Noussair (2006), Stöckl et al. (2010), Kirchler et al. (2012)
+  </footer>
+
+  <script>
+    // ==================== GROUNDED CLASSROOM DATA ====================
+    const EMPIRICAL_ROUNDS = [
+      { round: 1, trades: 5, mean: 6.6000, bidMean: 6.6000, askMean: 6.6667, spread: 0.0667, prem: 10.00, details: 'LG6.5, EB6.6, CF6.6, CD6.6, JK6.7', ca: 1.1111 },
+      { round: 2, trades: 6, mean: 6.5833, bidMean: 6.5571, askMean: 6.6125, spread: 0.0554, prem: 9.72, details: 'NL6.7, OE6.7, NH6.6, OF6.5, MG6.5, BK6.5', ca: 1.5333 },
+      { round: 3, trades: 3, mean: 6.5333, bidMean: 6.1750, askMean: 6.5750, spread: 0.4000, prem: 8.89, details: 'IA6.6, KJ6.5, NH6.5', ca: 2.0400 },
+      { round: 4, trades: 3, mean: 6.4000, bidMean: 6.2143, askMean: 6.4625, spread: 0.2482, prem: 6.67, details: 'NJ6.4, CI6.4, OA6.4', ca: 2.6480 },
+      { round: 5, trades: 2, mean: 6.3500, bidMean: 6.2800, askMean: 6.4000, spread: 0.1200, prem: 5.83, details: 'BH6.3, CO6.4', ca: 3.3776 },
+      { round: 6, trades: 3, mean: 6.3000, bidMean: 6.2400, askMean: 6.3500, spread: 0.1100, prem: 5.00, details: 'CB6.3, CB6.3, CK6.3', ca: 4.2531 }
+    ];
+    const ROUND_LABELS = ['第1轮', '第2轮', '第3轮', '第4轮', '第5轮', '第6轮'];
+    const EMP_PRICES = EMPIRICAL_ROUNDS.map(r => r.mean);
+
+    let chartEmpPrice = null;
+    let chartEmpCA = null;
+    let chartLab = null;
+    let chartMC = null;
+
+    // ==================== MATH HELPERS ====================
+    function crraU(w, gamma) {
+      if (Math.abs(gamma - 1.0) < 1e-6) return Math.log(w);
+      return Math.pow(w, 1.0 - gamma) / (1.0 - gamma);
+    }
+    function crraInv(u, gamma) {
+      if (Math.abs(gamma - 1.0) < 1e-6) return Math.exp(u);
+      return Math.pow((1.0 - gamma) * u, 1.0 / (1.0 - gamma));
+    }
+    function computeFundamentalPath(p, c, F) {
+      const fv = new Array(6).fill(0);
+      let nextV = F;
+      for (let t = 5; t >= 0; t--) {
+        const v = c + (1 - p) * nextV;
+        fv[t] = Number(v.toFixed(4));
+        nextV = v;
+      }
+      return fv;
+    }
+    function computeCEPath(gamma, p, c, F, Wbase = 20.0) {
+      const ce = new Array(6).fill(0);
+      let nextV = F;
+      for (let t = 5; t >= 0; t--) {
+        const eu = (1 - p) * crraU(Wbase + c + nextV, gamma) + p * crraU(Wbase + c, gamma);
+        const val = crraInv(eu, gamma) - Wbase;
+        ce[t] = Number(val.toFixed(4));
+        nextV = val;
+      }
+      return ce;
+    }
+    function computeCAPath(p, c, fvPath, fixSupply) {
+      const ca = [];
+      let B = 45.0;
+      let C = 300.0;
+      for (let t = 0; t < 6; t++) {
+        const A = Math.max(0.01, B * fvPath[t]);
+        ca.push(Number((C / A).toFixed(2)));
+        if (!fixSupply) {
+          C += B * c;
+          B *= (1 - p);
+        }
+      }
+      return ca;
+    }
+
+    // ==================== TAB 1 RENDERING ====================
+    function renderEmpiricalTable(filterRound) {
+      const tbody = document.getElementById('emp-table-body');
+      const rows = filterRound === 0 ? EMPIRICAL_ROUNDS : EMPIRICAL_ROUNDS.filter(r => r.round === filterRound);
+      tbody.innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-semibold text-[#1b365d]">第 ${r.round} 轮</td>
+          <td class="py-2.5 px-3">${r.trades} 张</td>
+          <td class="py-2.5 px-3 font-bold text-slate-900">${r.mean.toFixed(4)} 元</td>
+          <td class="py-2.5 px-3 text-slate-600">${r.bidMean.toFixed(2)} / ${r.askMean.toFixed(2)}</td>
+          <td class="py-2.5 px-3 ${r.spread >= 0.2 ? 'text-rose-600 font-semibold' : 'text-slate-600'}">${r.spread.toFixed(4)}</td>
+          <td class="py-2.5 px-3 text-teal-700 font-semibold">+${r.prem.toFixed(2)}%</td>
+          <td class="py-2.5 px-3 font-mono text-xs text-slate-700">${r.details}</td>
+        </tr>
+      `).join('');
+    }
+
+    function initEmpiricalCharts() {
+      const ce2 = computeCEPath(2.0, 1 / 6, 1.0, 6.0);
+      chartEmpPrice = new Chart(document.getElementById('chart-emp-price'), {
+        type: 'bar',
+        data: {
+          labels: ROUND_LABELS,
+          datasets: [
+            {
+              type: 'line',
+              label: '课堂成交均价 (元)',
+              data: EMP_PRICES,
+              borderColor: '#1b365d',
+              backgroundColor: '#1b365d',
+              borderWidth: 2.5,
+              tension: 0.2,
+              yAxisID: 'y',
+              order: 1
+            },
+            {
+              type: 'line',
+              label: '风险中性价值 (6.00元)',
+              data: [6, 6, 6, 6, 6, 6],
+              borderColor: '#dc2626',
+              borderDash: [6, 4],
+              borderWidth: 2,
+              pointRadius: 0,
+              yAxisID: 'y',
+              order: 2
+            },
+            {
+              type: 'line',
+              label: 'CRRA 风险厌恶 (γ=2)',
+              data: ce2,
+              borderColor: '#d97706',
+              borderDash: [3, 3],
+              borderWidth: 2,
+              yAxisID: 'y',
+              order: 3
+            },
+            {
+              type: 'bar',
+              label: '成交量 (张)',
+              data: EMPIRICAL_ROUNDS.map(r => r.trades),
+              backgroundColor: 'rgba(148, 163, 184, 0.35)',
+              borderRadius: 4,
+              yAxisID: 'y1',
+              order: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { min: 4.8, max: 7.0, title: { display: true, text: '价格 (元)' } },
+            y1: { position: 'right', min: 0, max: 9, grid: { drawOnChartArea: false }, title: { display: true, text: '成交量 (张)' } }
+          }
+        }
+      });
+
+      chartEmpCA = new Chart(document.getElementById('chart-emp-ca'), {
+        type: 'line',
+        data: {
+          labels: ROUND_LABELS,
+          datasets: [
+            {
+              label: '理论现金/资产比率 (C/A)',
+              data: EMPIRICAL_ROUNDS.map(r => r.ca),
+              borderColor: '#1b365d',
+              backgroundColor: 'rgba(27, 54, 93, 0.08)',
+              fill: true,
+              borderWidth: 2.5,
+              tension: 0.25,
+              yAxisID: 'y'
+            },
+            {
+              label: '实际泡沫溢价率 (%)',
+              data: EMPIRICAL_ROUNDS.map(r => r.prem),
+              borderColor: '#0d9488',
+              borderDash: [5, 4],
+              borderWidth: 2.2,
+              tension: 0.2,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { min: 0.8, max: 4.8, title: { display: true, text: 'C/A 比率 (倍)' } },
+            y1: { position: 'right', min: 0, max: 13, grid: { drawOnChartArea: false }, title: { display: true, text: '泡沫溢价率 (%)' } }
+          }
+        }
+      });
+    }
+
+    // ==================== TAB 2: LAB UPDATE ====================
+    function updateLab() {
+      const p = parseFloat(document.getElementById('slider-p').value);
+      const c = parseFloat(document.getElementById('slider-c').value);
+      const F = parseFloat(document.getElementById('slider-F').value);
+      const gamma = parseFloat(document.getElementById('slider-gamma').value);
+      const allowShort = document.getElementById('toggle-short').checked;
+      const fixSupply = document.getElementById('toggle-supply').checked;
+      const hasExp = document.getElementById('toggle-exp').checked;
+
+      const pText = Math.abs(p - 1 / 6) < 0.002 ? '16.67% (1/6)' : (p * 100).toFixed(1) + '%';
+      document.getElementById('val-p').textContent = pText;
+      document.getElementById('val-c').textContent = c.toFixed(2) + ' 元';
+      document.getElementById('val-F').textContent = F.toFixed(2) + ' 元';
+      document.getElementById('val-gamma').textContent = gamma.toFixed(2);
+
+      const fvPath = computeFundamentalPath(p, c, F);
+      const cePath = computeCEPath(gamma, p, c, F);
+      const caPath = computeCAPath(p, c, fvPath, fixSupply);
+
+      // Stylized behavioral pricing model calibrated to classroom data:
+      // Base empirical premium profile at baseline (p=1/6, c=1, F=6): +10.0%, +9.7%, +8.9%, +6.7%, +5.8%, +5.0%
+      const baseConfPrem = [0.10, 0.088, 0.072, 0.048, 0.032, 0.015];
+      const simPath = fvPath.map((fv, idx) => {
+        // Confusion / anchoring component
+        let conf = baseConfPrem[idx] * (hasExp ? 0.35 : 1.0);
+        // Liquidity / scarcity push from C/A exceeding 1.11
+        let liqPush = fixSupply ? 0.0 : Math.min(0.06, Math.max(0, (caPath[idx] - 1.11) * 0.0115));
+        let price = fv * (1 + conf + liqPush);
+        // Short-selling suppression (Haruvy & Noussair 2006): pushes price down toward CE / slight negative bubble
+        if (allowShort) {
+          const target = 0.55 * fv + 0.45 * cePath[idx];
+          price = target + (price - fv) * 0.25 - (idx >= 2 ? 0.02 * fv : 0);
+        }
+        return Number(price.toFixed(4));
+      });
+
+      const avgFV = fvPath.reduce((a, b) => a + b, 0) / 6;
+      const simRD = (simPath.reduce((acc, pr, i) => acc + (pr - fvPath[i]) / avgFV, 0) / 6) * 100;
+
+      document.getElementById('kpi-v1').textContent = fvPath[0].toFixed(2) + ' 元';
+      document.getElementById('kpi-ce1').textContent = cePath[0].toFixed(2) + ' 元';
+      const rdEl = document.getElementById('kpi-sim-rd');
+      rdEl.textContent = (simRD >= 0 ? '+' : '') + simRD.toFixed(2) + '%';
+      rdEl.className = 'text-xl font-bold mt-0.5 ' + (simRD > 2 ? 'text-rose-600' : simRD < -1 ? 'text-amber-600' : 'text-teal-700');
+      document.getElementById('kpi-sim-ca').textContent = caPath[5].toFixed(2) + 'x';
+
+      // Dynamic 3-dimension Economic Diagnosis & Policy Takeaways
+      const insight = document.getElementById('lab-insight-box');
+      const badge = document.getElementById('diag-regime-badge');
+      const rdDelta = simRD - 7.68;
+      const avgCE = cePath.reduce((a, b) => a + b, 0) / 6;
+      const avgSim = simPath.reduce((a, b) => a + b, 0) / 6;
+
+      let regimeLabel = '温和正泡沫';
+      let regimeClass = 'bg-rose-50 text-rose-700';
+      if (simRD < -1.0) {
+        regimeLabel = '风险厌恶折价均衡';
+        regimeClass = 'bg-amber-50 text-amber-800';
+      } else if (Math.abs(simRD) <= 1.0) {
+        regimeLabel = '近基本面有效定价';
+        regimeClass = 'bg-teal-50 text-teal-800';
+      } else if (simRD > 8.2) {
+        regimeLabel = '稀缺放大高溢价';
+        regimeClass = 'bg-rose-100 text-rose-800';
+      }
+      if (badge) {
+        badge.textContent = regimeLabel;
+        badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full ' + regimeClass;
+      }
+
+      const card1Title = allowShort ? '1. 双向定价与风险厌恶显性化' : '1. 单边约束与溢价偏离';
+      const card1Body = allowShort
+        ? `允许做空后，相对偏差 RD 较实测基准（+7.68%）变动 <strong>${rdDelta.toFixed(2)} 个百分点</strong>，当前均价（${avgSim.toFixed(2)} 元）已回落至风险厌恶估值（均值 ${avgCE.toFixed(2)} 元）附近。这说明价格跌破风险中性价值并非非理性悲观，而是被单边买盘掩盖的风险折价重新显性化。`
+        : `在禁止做空条件下，看空预期无法通过融券供给进入盘口，边际定价由乐观买方主导。当前模拟均价（${avgSim.toFixed(2)} 元）高于风险中性基准（${avgFV.toFixed(2)} 元），亦大幅偏离风险厌恶保留价（${avgCE.toFixed(2)} 元）。`;
+
+      const card2Title = '2. 违约供给收缩与流动性耦合';
+      let card2Body = '';
+      if (fixSupply) {
+        card2Body = `开启违约补券稳供给后，第 6 轮现金资产比稳定在 <strong>${caPath[5].toFixed(2)}x</strong>，切断了“资产越少、资金追逐越强”的正反馈，尾盘价格不再因供给枯竭而被强行托高。`;
+      } else if (p > 0.20) {
+        card2Body = `当违约率升至 <strong>${(p*100).toFixed(1)}%</strong> 时，虽然理论基本面下移（第 1 轮 ${fvPath[0].toFixed(2)} 元），但资产销毁加速使第 6 轮现金资产比飙升至 <strong>${caPath[5].toFixed(2)}x</strong>，流动性稀缺反向推高相对偏差（RD = ${simRD >= 0 ? '+' : ''}${simRD.toFixed(2)}%）。`;
+      } else {
+        card2Body = `违约注销叠加票息累积使第 6 轮现金资产比升至 <strong>${caPath[5].toFixed(2)}x</strong>（初始 1.11x）。这一结构特征解释了为何中后期价格回调受阻，难以在到期前向基本面收敛。`;
+      }
+
+      const card3Title = '3. 制度设计与信用债市场启示';
+      let card3Body = '';
+      if (allowShort && fixSupply && hasExp) {
+        card3Body = `组合改革（做空＋稳供给＋重复经验）彻底消除了正泡沫（RD = ${simRD.toFixed(2)}%）。对比仅开启做空可见，解除卖空限制贡献了绝大部分纠偏增量，稳供给与经验起次级收敛作用。`;
+      } else if (allowShort) {
+        card3Body = `单靠保证金做空即可扭转正泡沫方向。对现实信用债市场而言，完善债券借贷、回购与信用衍生品工具，有助于防止流动性宽裕期的信用利差过度压缩。`;
+      } else {
+        const condNote = Math.abs(c - p * F) > 0.08
+          ? `当前 <i>c</i> = ${c.toFixed(2)} 与 <i>p·F</i> = ${(p*F).toFixed(2)} 不等，基本面呈${c > p * F ? '递减' : '递增'}形态，进一步考验交易者估值能力。`
+          : `当前满足 <i>c</i> = <i>p·F</i> 水平基本面条件，建议切换左侧“保证金做空”或“补券稳供给”开关，对比不同制度改革的边际纠偏效率。`;
+        card3Body = condNote;
+      }
+
+      insight.innerHTML = `
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+          <div class="font-bold text-[#1b365d] mb-1">${card1Title}</div>
+          <div>${card1Body}</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+          <div class="font-bold text-[#1b365d] mb-1">${card2Title}</div>
+          <div>${card2Body}</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+          <div class="font-bold text-[#1b365d] mb-1">${card3Title}</div>
+          <div>${card3Body}</div>
+        </div>
+      `;
+
+      if (!chartLab) {
+        chartLab = new Chart(document.getElementById('chart-lab'), {
+          type: 'line',
+          data: {
+            labels: ROUND_LABELS,
+            datasets: [
+              { label: '反事实预测成交价', data: simPath, borderColor: '#0d9488', backgroundColor: 'rgba(13,148,136,0.1)', fill: true, borderWidth: 2.8, tension: 0.2 },
+              { label: '风险中性基本面 V*', data: fvPath, borderColor: '#dc2626', borderDash: [6, 4], borderWidth: 2, tension: 0.1 },
+              { label: 'CRRA 风险厌恶估值', data: cePath, borderColor: '#d97706', borderDash: [3, 3], borderWidth: 2, tension: 0.2 },
+              { label: '实测基准均价 (参考)', data: EMP_PRICES, borderColor: '#94a3b8', borderWidth: 1.8, pointStyle: 'rectRot', tension: 0.2 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { title: { display: true, text: '债券价格 (元)' } } }
+          }
+        });
+      } else {
+        chartLab.data.datasets[0].data = simPath;
+        chartLab.data.datasets[1].data = fvPath;
+        chartLab.data.datasets[2].data = cePath;
+        chartLab.update();
+      }
+    }
+
+    // ==================== TAB 3: MONTE CARLO ARENA ====================
+    function runMonteCarlo() {
+      const N = parseInt(document.getElementById('mc-runs').value, 10) || 5000;
+      const u1 = Math.max(-3, Math.min(3, parseInt(document.getElementById('mc-r1').value, 10) || 0));
+      const u2 = Math.max(-3, Math.min(3, parseInt(document.getElementById('mc-r2').value, 10) || 0));
+      const u3 = Math.max(-3, Math.min(3, parseInt(document.getElementById('mc-r3').value, 10) || 0));
+      const u4 = Math.max(-3, Math.min(3, parseInt(document.getElementById('mc-r4').value, 10) || 0));
+      const u5 = Math.max(-3, Math.min(3, parseInt(document.getElementById('mc-r5').value, 10) || 0));
+      const u6 = Math.max(-3, Math.min(3, parseInt(document.getElementById('mc-r6').value, 10) || 0));
+      const pDef = 1 / 6;
+      const fmtM = v => (v > 0 ? '+' + v : '' + v);
+
+      const strategies = [
+        { key: 'early', name: 'A. 首轮 6.60 元全部清仓 (-3,0,0,0,0,0)', color: '#0d9488', moves: [-3, 0, 0, 0, 0, 0] },
+        { key: 'hgroup', name: 'B. H 组分批高价卖出 (0,-1,-1,0,-1,0)', color: '#d97706', moves: [0, -1, -1, 0, -1, 0] },
+        { key: 'passive', name: 'C. 全程不交易被动持有 (0,0,0,0,0,0)', color: '#64748b', moves: [0, 0, 0, 0, 0, 0] },
+        { key: 'aggr', name: 'D. 激进净买入 4 张 (+2,+1,+1,0,0,0)', color: '#dc2626', moves: [2, 1, 1, 0, 0, 0] },
+        { key: 'custom', name: `自定义六轮策略 (${[u1,u2,u3,u4,u5,u6].map(fmtM).join(',')})`, color: '#1b365d', moves: [u1, u2, u3, u4, u5, u6] }
+      ];
+
+      const binMin = 14, binMax = 62, binStep = 2;
+      const numBins = Math.floor((binMax - binMin) / binStep);
+      const binLabels = [];
+      for (let b = 0; b < numBins; b++) binLabels.push(`${binMin + b * binStep}`);
+
+      const datasets = [];
+      const tableRows = [];
+
+      strategies.forEach(st => {
+        const res = new Float64Array(N);
+        const hist = new Array(numBins).fill(0);
+        let sum = 0, gt45 = 0, lt30 = 0;
+
+        for (let i = 0; i < N; i++) {
+          let cash = 20.0;
+          let bonds = 3;
+          for (let t = 0; t < 6; t++) {
+            const mv = st.moves[t];
+            const px = EMP_PRICES[t];
+            if (mv > 0) {
+              const buy = Math.min(mv, Math.floor(cash / px));
+              bonds += buy;
+              cash -= buy * px;
+            } else if (mv < 0) {
+              const sell = Math.min(-mv, bonds);
+              bonds -= sell;
+              cash += sell * px;
+            }
+            // Coupon
+            cash += bonds * 1.0;
+            // Independent default roll
+            let survived = 0;
+            for (let b = 0; b < bonds; b++) {
+              if (Math.random() >= pDef) survived++;
+            }
+            bonds = survived;
+          }
+          const w = cash + bonds * 6.0;
+          res[i] = w;
+          sum += w;
+          if (w >= 45.0) gt45++;
+          if (w < 30.0) lt30++;
+          const idx = Math.floor((w - binMin) / binStep);
+          if (idx >= 0 && idx < numBins) hist[idx]++;
+        }
+
+        const sorted = Array.from(res).sort((a, b) => a - b);
+        const mean = sum / N;
+        let sq = 0;
+        for (let i = 0; i < N; i++) sq += (res[i] - mean) * (res[i] - mean);
+        const std = Math.sqrt(sq / N);
+        const p10 = sorted[Math.floor(N * 0.1)];
+        const med = sorted[Math.floor(N * 0.5)];
+        const p90 = sorted[Math.floor(N * 0.9)];
+
+        datasets.push({
+          label: `${st.name} (均值 ${mean.toFixed(1)})`,
+          data: hist.map(c => Number(((c / N) * 100).toFixed(2))),
+          borderColor: st.color,
+          backgroundColor: st.key === 'custom' ? 'rgba(27, 54, 93, 0.14)' : 'transparent',
+          fill: st.key === 'custom',
+          borderWidth: st.key === 'custom' ? 3 : 2,
+          tension: 0.3,
+          pointRadius: 0
+        });
+
+        tableRows.push(`
+          <tr class="${st.key === 'custom' ? 'bg-blue-50/70 font-semibold' : 'hover:bg-slate-50'}">
+            <td class="py-2.5 px-3 text-slate-800">${st.name}</td>
+            <td class="py-2.5 px-3 font-bold text-[#1b365d]">${mean.toFixed(2)} 元</td>
+            <td class="py-2.5 px-3">${std.toFixed(2)}</td>
+            <td class="py-2.5 px-3">${p10.toFixed(2)}</td>
+            <td class="py-2.5 px-3">${med.toFixed(2)}</td>
+            <td class="py-2.5 px-3">${p90.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-teal-700">${((gt45 / N) * 100).toFixed(1)}%</td>
+            <td class="py-2.5 px-3 text-rose-600">${((lt30 / N) * 100).toFixed(1)}%</td>
+          </tr>
+        `);
+      });
+
+      document.getElementById('mc-table-body').innerHTML = tableRows.join('');
+      document.getElementById('mc-status').textContent = `已完成 ${N.toLocaleString()} 次模拟`;
+
+      if (!chartMC) {
+        chartMC = new Chart(document.getElementById('chart-mc'), {
+          type: 'line',
+          data: { labels: binLabels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { title: { display: true, text: '期末总财富区间（元）' } },
+              y: { title: { display: true, text: '频率占比 (%)' }, beginAtZero: true }
+            }
+          }
+        });
+      } else {
+        chartMC.data.datasets = datasets;
+        chartMC.update();
+      }
+    }
+
+    // ==================== WIRING & INIT ====================
+    function switchTab(target) {
+      const tabs = ['empirical', 'lab', 'mc'];
+      tabs.forEach(t => {
+        const btn = document.getElementById('tab-' + t);
+        const panel = document.getElementById('panel-' + t);
+        if (t === target) {
+          btn.classList.add('active');
+          btn.classList.remove('text-slate-100');
+          panel.classList.remove('hidden');
+        } else {
+          btn.classList.remove('active');
+          btn.classList.add('text-slate-100');
+          panel.classList.add('hidden');
+        }
+      });
+      if (target === 'lab' && !chartLab) updateLab();
+      if (target === 'mc' && !chartMC) runMonteCarlo();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Tab listeners
+      document.getElementById('tab-empirical').addEventListener('click', () => switchTab('empirical'));
+      document.getElementById('tab-lab').addEventListener('click', () => switchTab('lab'));
+      document.getElementById('tab-mc').addEventListener('click', () => switchTab('mc'));
+
+      // Round filter buttons
+      document.querySelectorAll('.round-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.round-btn').forEach(b => {
+            b.className = 'round-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200';
+          });
+          btn.className = 'round-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-[#1b365d] text-white';
+          renderEmpiricalTable(parseInt(btn.dataset.round, 10));
+        });
+      });
+
+      // Lab controls
+      ['slider-p', 'slider-c', 'slider-F', 'slider-gamma', 'toggle-short', 'toggle-supply', 'toggle-exp'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateLab);
+        document.getElementById(id).addEventListener('change', updateLab);
+      });
+
+      document.getElementById('btn-reset-lab').addEventListener('click', () => {
+        document.getElementById('slider-p').value = '0.1667';
+        document.getElementById('slider-c').value = '1.0';
+        document.getElementById('slider-F').value = '6.0';
+        document.getElementById('slider-gamma').value = '2.0';
+        document.getElementById('toggle-short').checked = false;
+        document.getElementById('toggle-supply').checked = false;
+        document.getElementById('toggle-exp').checked = false;
+        updateLab();
+      });
+
+      document.getElementById('preset-high-def').addEventListener('click', () => {
+        document.getElementById('slider-p').value = '0.25';
+        document.getElementById('slider-c').value = '1.0';
+        document.getElementById('slider-F').value = '6.0';
+        document.getElementById('toggle-short').checked = false;
+        document.getElementById('toggle-supply').checked = false;
+        document.getElementById('toggle-exp').checked = false;
+        updateLab();
+      });
+
+      document.getElementById('preset-short-fix').addEventListener('click', () => {
+        document.getElementById('slider-p').value = '0.1667';
+        document.getElementById('slider-c').value = '1.0';
+        document.getElementById('slider-F').value = '6.0';
+        document.getElementById('toggle-short').checked = true;
+        document.getElementById('toggle-supply').checked = true;
+        document.getElementById('toggle-exp').checked = true;
+        updateLab();
+      });
+
+      // Monte Carlo button
+      document.getElementById('btn-run-mc').addEventListener('click', runMonteCarlo);
+
+      // Initial render
+      renderEmpiricalTable(0);
+      initEmpiricalCharts();
+    });
+  </script>
+</body>
+</html>
