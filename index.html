@@ -108,9 +108,10 @@
       display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; font-size: 12px; color: var(--muted);
     }
     .legend-item { display: inline-flex; align-items: center; gap: 6px; }
-    .swatch { width: 14px; height: 3px; display: inline-block; border-radius: 2px; }
-    .swatch.bar { width: 12px; height: 10px; border-radius: 2px; }
-    .swatch.dash { border-top: 2px dashed; height: 0; background: transparent !important; }
+    .swatch { width: 26px; height: 3px; display: inline-block; border-radius: 2px; flex-shrink: 0; }
+    .swatch.bar { width: 14px; height: 11px; border-radius: 2px; }
+    .swatch.dash { height: 3px; border-radius: 0; background: repeating-linear-gradient(90deg, currentColor 0 6px, transparent 6px 10px) !important; }
+    .swatch.dot { height: 3px; border-radius: 0; background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 6px) !important; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .round-btn {
       border: 1px solid var(--border);
@@ -187,6 +188,9 @@
       font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
     .run-btn:hover { background: var(--navy-dark); }
+    .run-btn:disabled { background: #94a3b8; cursor: not-allowed; opacity: 0.72; }
+    .fix-btn { margin-left: 8px; padding: 3px 10px; border-radius: 6px; border: 1px solid #be123c; background: #fff; color: #be123c; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .fix-btn:hover { background: #ffe4e6; }
     .row-highlight { background: #eff6ff; font-weight: 600; }
     footer {
       border-top: 1px solid var(--border); background: #fff; padding: 12px 16px;
@@ -198,7 +202,7 @@
   <header>
     <div class="header-inner">
       <div>
-        <div class="eyebrow">实验金融学 · 可违约债券受控资产市场 · 零外部依赖离线/在线双兼容版</div>
+        <div class="eyebrow">实验金融学 · 可违约债券受控资产市场</div>
         <h1>可违约债券泡沫、稀缺性溢价与做空机制交互模拟器</h1>
       </div>
       <nav aria-label="功能切换">
@@ -240,10 +244,10 @@
           <h2>六轮成交均价、成交量与理论基准</h2>
           <p class="sub">风险中性理论价恒为 6.00 元；中等风险厌恶（γ=2）保留价由 5.23 元逐轮升至 5.77 元</p>
           <div class="legend">
-            <span class="legend-item"><span class="swatch" style="background:#1b365d"></span>实际成交均价</span>
-            <span class="legend-item"><span class="swatch dash" style="border-color:#be123c"></span>风险中性基准 (6.00)</span>
-            <span class="legend-item"><span class="swatch dash" style="border-color:#b45309"></span>CRRA 估值 (γ=2)</span>
-            <span class="legend-item"><span class="swatch bar" style="background:rgba(148,163,184,0.45)"></span>成交量 (右轴)</span>
+            <span class="legend-item"><span class="swatch" style="background:#1d3557"></span>实际成交均价</span>
+            <span class="legend-item"><span class="swatch dash" style="color:#dc2626"></span>风险中性基准 (6.00)</span>
+            <span class="legend-item"><span class="swatch dot" style="color:#d97706"></span>CRRA 估值 (γ=2)</span>
+            <span class="legend-item"><span class="swatch bar" style="background:rgba(148,163,184,0.48)"></span>成交量 (右轴)</span>
           </div>
           <div class="chart-wrap"><canvas id="chart-emp-price"></canvas></div>
         </div>
@@ -252,8 +256,8 @@
           <h2>现金/资产比率 (C/A) 膨胀与溢价走势</h2>
           <p class="sub">债券按 1/6 概率逐轮违约注销，叠加每轮 1.0 元派息，导致中后期资金相对过剩</p>
           <div class="legend">
-            <span class="legend-item"><span class="swatch" style="background:#1b365d"></span>期望 C/A 比率 (左轴)</span>
-            <span class="legend-item"><span class="swatch dash" style="border-color:#0f766e"></span>当轮溢价率 % (右轴)</span>
+            <span class="legend-item"><span class="swatch" style="background:#1d3557"></span>期望 C/A 比率 (左轴)</span>
+            <span class="legend-item"><span class="swatch dash" style="color:#ea580c"></span>当轮溢价率 % (右轴)</span>
           </div>
           <div class="chart-wrap"><canvas id="chart-emp-ca"></canvas></div>
         </div>
@@ -304,7 +308,7 @@
 
           <div class="control-group">
             <div class="control-head"><span>每轮违约概率 <i>p</i></span><span id="val-p" style="color:var(--navy)">16.67% (1/6)</span></div>
-            <input id="slider-p" type="range" min="0.05" max="0.40" step="0.005" value="0.1667" />
+            <input id="slider-p" type="range" min="0.05" max="0.40" step="0.0001" value="0.1667" />
           </div>
           <div class="control-group">
             <div class="control-head"><span>每轮固定利息 <i>c</i>（元）</span><span id="val-c" style="color:var(--navy)">1.00 元</span></div>
@@ -359,9 +363,9 @@
             <h2>理论定价路径 vs. 反事实仿真成交路径</h2>
             <p class="sub">实时对比风险中性基本面 <i>V<sub>t</sub>*</i>、CRRA 确定性等价 <i>CE<sub>t</sub>(γ)</i>、实验实测均价与当前制度设定下的模拟价格</p>
             <div class="legend">
-              <span class="legend-item"><span class="swatch" style="background:#0f766e"></span>反事实模拟价</span>
-              <span class="legend-item"><span class="swatch dash" style="border-color:#be123c"></span>风险中性基本面 V*</span>
-              <span class="legend-item"><span class="swatch dash" style="border-color:#b45309"></span>CRRA 风险厌恶估值</span>
+              <span class="legend-item"><span class="swatch" style="background:#059669"></span>反事实模拟价</span>
+              <span class="legend-item"><span class="swatch dash" style="color:#dc2626"></span>风险中性基本面 V*</span>
+              <span class="legend-item"><span class="swatch dot" style="color:#d97706"></span>CRRA 风险厌恶估值</span>
               <span class="legend-item"><span class="swatch" style="background:#94a3b8"></span>实验实测均价 (参考)</span>
             </div>
             <div class="chart-wrap tall"><canvas id="chart-lab"></canvas></div>
@@ -372,7 +376,7 @@
               <h2 style="margin:0;color:var(--navy)">动态机制归因与金融学启示（随参数实时重算）</h2>
               <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
                 <span id="diag-fv-badge" class="badge badge-slate">水平基本面 (c ≈ p·F)</span>
-                <span id="diag-regime-badge" class="badge badge-rose">显著正泡沫（接近课堂基准）</span>
+                <span id="diag-regime-badge" class="badge badge-rose">显著正泡沫（接近实验基准）</span>
               </div>
             </div>
             <div id="attr-strip" class="attr-strip"></div>
@@ -386,14 +390,14 @@
     <section id="panel-mc" class="panel stack">
       <div class="card">
         <h2>自定义六轮交易策略与蒙特卡洛参数</h2>
-        <p class="sub">基于实测六轮均价（6.60 → 6.30 元）与每轮 <i>p</i> = 1/6 独立违约过程进行大样本抽样；正数表示买入张数，负数表示卖出张数，默认填入领跑样本 H 组实际路径（0, -1, -1, 0, -1, 0）。</p>
+        <p class="sub">初始禀赋固定为<strong>现金 20 元、债券 3 张</strong>（严格遵守实验规则：禁止做空与透支）。下框填写每轮<strong>目标买卖张数</strong>（正买负卖，默认填入 H 组路径 0,-1,-1,0,-1,0）；若因前期违约或仓位不足无法足额成交，引擎将按当轮实际可交易上限自动截断。</p>
         <div class="grid-mc-inputs">
-          <div><label class="kpi-label" for="mc-r1">第1轮 (6.60元)</label><input id="mc-r1" class="input-field" type="number" min="-3" max="3" value="0" /></div>
-          <div><label class="kpi-label" for="mc-r2">第2轮 (6.58元)</label><input id="mc-r2" class="input-field" type="number" min="-3" max="3" value="-1" /></div>
-          <div><label class="kpi-label" for="mc-r3">第3轮 (6.53元)</label><input id="mc-r3" class="input-field" type="number" min="-3" max="3" value="-1" /></div>
-          <div><label class="kpi-label" for="mc-r4">第4轮 (6.40元)</label><input id="mc-r4" class="input-field" type="number" min="-3" max="3" value="0" /></div>
-          <div><label class="kpi-label" for="mc-r5">第5轮 (6.35元)</label><input id="mc-r5" class="input-field" type="number" min="-3" max="3" value="-1" /></div>
-          <div><label class="kpi-label" for="mc-r6">第6轮 (6.30元)</label><input id="mc-r6" class="input-field" type="number" min="-3" max="3" value="0" /></div>
+          <div><label class="kpi-label" for="mc-r1">第1轮 (6.60元)</label><input id="mc-r1" class="input-field" type="number" min="-6" max="6" value="0" /></div>
+          <div><label class="kpi-label" for="mc-r2">第2轮 (6.58元)</label><input id="mc-r2" class="input-field" type="number" min="-6" max="6" value="-1" /></div>
+          <div><label class="kpi-label" for="mc-r3">第3轮 (6.53元)</label><input id="mc-r3" class="input-field" type="number" min="-6" max="6" value="-1" /></div>
+          <div><label class="kpi-label" for="mc-r4">第4轮 (6.40元)</label><input id="mc-r4" class="input-field" type="number" min="-6" max="6" value="0" /></div>
+          <div><label class="kpi-label" for="mc-r5">第5轮 (6.35元)</label><input id="mc-r5" class="input-field" type="number" min="-6" max="6" value="-1" /></div>
+          <div><label class="kpi-label" for="mc-r6">第6轮 (6.30元)</label><input id="mc-r6" class="input-field" type="number" min="-6" max="6" value="0" /></div>
           <div>
             <label class="kpi-label" for="mc-runs">模拟次数</label>
             <select id="mc-runs" class="input-field">
@@ -404,6 +408,7 @@
             </select>
           </div>
         </div>
+        <div id="mc-feasibility-warn" style="display:none;margin-top:10px;padding:9px 12px;border-radius:8px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:12px;line-height:1.6;"></div>
         <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <span id="mc-status" class="badge badge-teal">就绪</span>
           <button id="btn-run-mc" class="run-btn">立即运行六轮蒙特卡洛模拟</button>
@@ -411,8 +416,14 @@
       </div>
 
       <div class="card">
-        <h2>五种策略期末总财富概率分布对比</h2>
-        <p class="sub">纵轴为各财富区间出现频率（%）；初始理论期望财富 38.0 元，H 组实得 46.4 元</p>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+          <h2 style="margin:0;">五种策略期末总财富概率分布对比</h2>
+          <div class="btn-row" id="mc-scale-group">
+            <button type="button" data-scale="full" class="round-btn active">全量视图 0–100%</button>
+            <button type="button" data-scale="zoom" class="round-btn">局部放大（细看随机分布）</button>
+          </div>
+        </div>
+        <p class="sub">纵轴为各财富区间出现频率（%）；默认全量 0–100% 真实呈现策略 A 的 100% 确定性峰值，可一键切换局部放大细看其余随机分布</p>
         <div id="mc-legend" class="legend"></div>
         <div class="chart-wrap tall"><canvas id="chart-mc"></canvas></div>
       </div>
@@ -429,12 +440,13 @@
             <tbody id="mc-table-body"></tbody>
           </table>
         </div>
+        <div id="mc-eval-box" class="diag-box" style="margin-top:12px;"></div>
       </div>
     </section>
   </main>
 
   <footer>
-    实验金融学专题研究配套交互式仿真程序（零外部依赖版本，支持离线双击及国内网络免翻墙直接访问）
+    实验金融学专题研究配套交互式仿真程序 · Created by 2024110122
   </footer>
 
   <script>
@@ -468,13 +480,16 @@
       const canvas = document.getElementById(canvasId);
       if (!canvas) return;
       const { ctx, w, h } = setupCanvas(canvas);
-      const pad = { top: 16, right: cfg.yRight ? 54 : 20, bottom: 34, left: 52 };
+      const pad = { top: 16, right: cfg.yRight ? (cfg.yRight.label ? 72 : 54) : 22, bottom: cfg.xLabel ? 48 : 34, left: cfg.yLabel ? 68 : 52 };
       const plotW = w - pad.left - pad.right;
       const plotH = h - pad.top - pad.bottom;
 
       const xLabels = cfg.labels;
       const n = xLabels.length;
-      const xPos = i => pad.left + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+      const hasBars = cfg.series.some(s => s.type === 'bar');
+      const innerPad = hasBars ? Math.max(26, Math.min(48, plotW / (n * 2))) : 0;
+      const usableW = Math.max(10, plotW - 2 * innerPad);
+      const xPos = i => pad.left + innerPad + (n === 1 ? usableW / 2 : (i / (n - 1)) * usableW);
 
       const yMin = cfg.yMin, yMax = cfg.yMax;
       const yPos = v => pad.top + plotH - ((v - yMin) / (yMax - yMin || 1)) * plotH;
@@ -520,7 +535,7 @@
       cfg.series.filter(s => s.type === 'bar').forEach(s => {
         const rMin = cfg.yRight ? cfg.yRight.min : yMin;
         const rMax = cfg.yRight ? cfg.yRight.max : yMax;
-        const barW = Math.min(34, plotW / n * 0.45);
+        const barW = Math.min(34, (usableW / Math.max(1, n - 1)) * 0.42);
         ctx.fillStyle = s.color;
         s.data.forEach((v, i) => {
           const x = xPos(i) - barW / 2;
@@ -531,7 +546,7 @@
 
       // Vertical reference lines (if any)
       if (cfg.vLines) {
-        cfg.vLines.forEach(vl => {
+        cfg.vLines.forEach((vl, vIdx) => {
           const x = pad.left + ((vl.val - cfg.xNumMin) / (cfg.xNumMax - cfg.xNumMin)) * plotW;
           if (x >= pad.left && x <= pad.left + plotW) {
             ctx.save();
@@ -539,10 +554,15 @@
             ctx.setLineDash([4, 4]);
             ctx.lineWidth = 1.5;
             ctx.beginPath(); ctx.moveTo(x, pad.top); ctx.lineTo(x, pad.top + plotH); ctx.stroke();
+            const ly = pad.top + 4 + (vIdx % 2) * 16;
+            const lx = Math.min(x + 4, pad.left + plotW - 64);
+            const tw = ctx.measureText(vl.label).width;
+            ctx.fillStyle = 'rgba(255,255,255,0.86)';
+            ctx.fillRect(lx - 2, ly - 1, tw + 4, 14);
             ctx.fillStyle = vl.color;
             ctx.textAlign = 'left';
             ctx.textBaseline = 'top';
-            ctx.fillText(vl.label, Math.min(x + 4, pad.left + plotW - 72), pad.top + 4);
+            ctx.fillText(vl.label, lx, ly);
             ctx.restore();
           }
         });
@@ -555,15 +575,39 @@
         const hi = useR ? cfg.yRight.max : yMax;
         const py = v => pad.top + plotH - ((v - lo) / (hi - lo || 1)) * plotH;
 
+        const pts = s.data.map((v, i) => ({ x: xPos(i), y: py(v) }));
+        const tracePath = () => {
+          ctx.beginPath();
+          if (!s.smooth || pts.length < 3) {
+            pts.forEach((pt, i) => { if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
+            return;
+          }
+          const yFloor = pad.top + plotH;
+          const yCeil = pad.top;
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 0; i < pts.length - 1; i++) {
+            const p0 = pts[Math.max(0, i - 1)];
+            const p1 = pts[i];
+            const p2 = pts[i + 1];
+            const p3 = pts[Math.min(pts.length - 1, i + 2)];
+            const t = s.tension || 0.32;
+            let cp1x = p1.x + (p2.x - p0.x) * t * 0.5;
+            let cp1y = p1.y + (p2.y - p0.y) * t * 0.5;
+            let cp2x = p2.x - (p3.x - p1.x) * t * 0.5;
+            let cp2y = p2.y - (p3.y - p1.y) * t * 0.5;
+            // Clamp control points so smooth curves stay non-negative and never overshoot flat baselines
+            if (p1.y >= yFloor - 0.5 && p2.y >= yFloor - 0.5) { cp1y = yFloor; cp2y = yFloor; }
+            cp1y = Math.max(yCeil, Math.min(yFloor, cp1y));
+            cp2y = Math.max(yCeil, Math.min(yFloor, cp2y));
+            ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+          }
+        };
+
         ctx.save();
         if (s.fill) {
-          ctx.beginPath();
-          s.data.forEach((v, i) => {
-            const x = xPos(i), y = py(v);
-            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          });
-          ctx.lineTo(xPos(n - 1), pad.top + plotH);
-          ctx.lineTo(xPos(0), pad.top + plotH);
+          tracePath();
+          ctx.lineTo(pts[pts.length - 1].x, pad.top + plotH);
+          ctx.lineTo(pts[0].x, pad.top + plotH);
           ctx.closePath();
           ctx.fillStyle = s.fill;
           ctx.fill();
@@ -571,11 +615,7 @@
         ctx.strokeStyle = s.color;
         ctx.lineWidth = s.width || 2.2;
         if (s.dash) ctx.setLineDash(s.dash);
-        ctx.beginPath();
-        s.data.forEach((v, i) => {
-          const x = xPos(i), y = py(v);
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        });
+        tracePath();
         ctx.stroke();
         ctx.setLineDash([]);
 
@@ -598,6 +638,35 @@
       ctx.lineTo(pad.left, pad.top + plotH);
       ctx.lineTo(pad.left + plotW, pad.top + plotH);
       ctx.stroke();
+
+      // Axis titles
+      ctx.save();
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      if (cfg.xLabel) {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(cfg.xLabel, pad.left + plotW / 2, h - 4);
+      }
+      if (cfg.yLabel) {
+        ctx.save();
+        ctx.translate(15, pad.top + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(cfg.yLabel, 0, 0);
+        ctx.restore();
+      }
+      if (cfg.yRight && cfg.yRight.label) {
+        ctx.save();
+        ctx.translate(w - 14, pad.top + plotH / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(cfg.yRight.label, 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     // ==================== MATH HELPERS ====================
@@ -662,29 +731,34 @@
       const ce2 = computeCEPath(2.0, 1 / 6, 1.0, 6.0);
       drawChart('chart-emp-price', {
         labels: ROUND_LABELS,
+        xLabel: '交易轮次',
+        yLabel: '价格 (元)',
         yMin: 4.8, yMax: 7.0,
-        yRight: { min: 0, max: 9, fmt: v => v.toFixed(0) + '张' },
+        yRight: { min: 0, max: 10, label: '成交量 (张)', fmt: v => v.toFixed(0) + '张' },
         series: [
-          { type: 'bar', data: EMPIRICAL_ROUNDS.map(r => r.trades), color: 'rgba(148,163,184,0.42)' },
-          { data: [6, 6, 6, 6, 6, 6], color: '#be123c', dash: [6, 4], width: 2, points: false },
-          { data: ce2, color: '#b45309', dash: [3, 3], width: 2 },
-          { data: EMP_PRICES, color: '#1b365d', width: 2.8 }
+          { type: 'bar', data: EMPIRICAL_ROUNDS.map(r => r.trades), color: 'rgba(148,163,184,0.45)' },
+          { data: [6, 6, 6, 6, 6, 6], color: '#dc2626', dash: [6, 4], width: 2.1, points: false },
+          { data: ce2, color: '#d97706', dash: [3, 3], width: 2.2 },
+          { data: EMP_PRICES, color: '#1d3557', width: 2.8 }
         ]
       });
       drawChart('chart-emp-ca', {
         labels: ROUND_LABELS,
+        xLabel: '交易轮次',
+        yLabel: 'C/A 比率 (倍)',
         yMin: 0.8, yMax: 4.8, yFmt: v => v.toFixed(1) + 'x',
-        yRight: { min: 0, max: 13, fmt: v => v.toFixed(0) + '%' },
+        yRight: { min: 0, max: 15, label: '泡沫溢价率 (%)', fmt: v => v.toFixed(0) + '%' },
         series: [
-          { data: EMPIRICAL_ROUNDS.map(r => r.ca), color: '#1b365d', fill: 'rgba(27,54,93,0.08)', width: 2.6 },
-          { data: EMPIRICAL_ROUNDS.map(r => r.prem), color: '#0f766e', dash: [5, 4], width: 2.3, axis: 'right' }
+          { data: EMPIRICAL_ROUNDS.map(r => r.ca), color: '#1d3557', fill: 'rgba(29,53,87,0.08)', width: 2.6, smooth: true, tension: 0.25 },
+          { data: EMPIRICAL_ROUNDS.map(r => r.prem), color: '#ea580c', dash: [6, 4], width: 2.4, axis: 'right' }
         ]
       });
     }
 
     // ==================== TAB 2: COUNTERFACTUAL LAB & 4-CARD DIAGNOSIS ====================
     function updateLab() {
-      const p = parseFloat(document.getElementById('slider-p').value);
+      const pRaw = parseFloat(document.getElementById('slider-p').value);
+      const p = Math.abs(pRaw - 1 / 6) < 0.001 ? (1 / 6) : pRaw;
       const c = parseFloat(document.getElementById('slider-c').value);
       const F = parseFloat(document.getElementById('slider-F').value);
       const gamma = parseFloat(document.getElementById('slider-gamma').value);
@@ -692,7 +766,7 @@
       const fixSupply = document.getElementById('toggle-supply').checked;
       const hasExp = document.getElementById('toggle-exp').checked;
 
-      document.getElementById('val-p').textContent = Math.abs(p - 1 / 6) < 0.002 ? '16.67% (1/6)' : (p * 100).toFixed(1) + '%';
+      document.getElementById('val-p').textContent = Math.abs(p - 1 / 6) < 0.0005 ? '16.67% (1/6)' : (p * 100).toFixed(1) + '%';
       document.getElementById('val-c').textContent = c.toFixed(2) + ' 元';
       document.getElementById('val-F').textContent = F.toFixed(2) + ' 元';
       document.getElementById('val-gamma').textContent = gamma.toFixed(2);
@@ -700,7 +774,9 @@
       const fvPath = computeFundamentalPath(p, c, F);
       const cePath = computeCEPath(gamma, p, c, F);
       const caPath = computeCAPath(p, c, fvPath, fixSupply);
-      const baseConfPrem = [0.10, 0.088, 0.072, 0.048, 0.032, 0.015];
+      // Calibrated so exact experimental baseline (p=1/6, c=1, F=6, no short, no fixSupply, no exp) yields RD = +7.68%
+      const baseConfPrem = [0.100, 0.092, 0.078, 0.050, 0.033, 0.0124];
+      const avgFV = fvPath.reduce((a, b) => a + b, 0) / 6;
 
       let avgConfPct = 0, avgLiqPct = 0, avgShortPct = 0;
       const simPath = fvPath.map((fv, idx) => {
@@ -712,13 +788,12 @@
           const target = 0.55 * fv + 0.45 * cePath[idx];
           price = target + (preShort - fv) * 0.25 - (idx >= 2 ? 0.02 * fv : 0);
         }
-        avgConfPct += conf * 100 / 6;
-        avgLiqPct += liqPush * 100 / 6;
-        avgShortPct += ((price - preShort) / fv) * 100 / 6;
+        // Exact Stöckl-RD additive decomposition: avgConfPct + avgLiqPct + avgShortPct === simRD
+        avgConfPct += ((fv * conf) / avgFV) * 100 / 6;
+        avgLiqPct += ((fv * liqPush) / avgFV) * 100 / 6;
+        avgShortPct += ((price - preShort) / avgFV) * 100 / 6;
         return Number(price.toFixed(4));
       });
-
-      const avgFV = fvPath.reduce((a, b) => a + b, 0) / 6;
       const avgCE = cePath.reduce((a, b) => a + b, 0) / 6;
       const avgSim = simPath.reduce((a, b) => a + b, 0) / 6;
       const simRD = (simPath.reduce((acc, pr, i) => acc + (pr - fvPath[i]) / avgFV, 0) / 6) * 100;
@@ -781,7 +856,9 @@
 
       // 4 Analytical Cards
       const c1 = allowShort
-        ? `模拟均价（<strong>${avgSim.toFixed(2)} 元</strong>）较风险中性均值（${avgFV.toFixed(2)} 元）偏离 ${simRD.toFixed(2)}%，但已十分贴近 CRRA 风险厌恶均值（<strong>${avgCE.toFixed(2)} 元</strong>）。这说明价格低于基本面并非市场失灵，而是做空机制把被单边买盘遮蔽的风险折价重新暴露出来。`
+        ? (simRD < -0.5
+          ? `模拟均价（<strong>${avgSim.toFixed(2)} 元</strong>）较风险中性均值（${avgFV.toFixed(2)} 元）偏离 ${simRD.toFixed(2)}%，已回落至 CRRA 风险厌恶保留价（均值 <strong>${avgCE.toFixed(2)} 元</strong>）附近。这说明价格低于基本面并非市场失灵，而是做空机制把被单边买盘遮蔽的风险折价重新暴露出来。`
+          : `在低风险厌恶（γ = ${gamma.toFixed(2)}）条件下放开做空，模拟均价（<strong>${avgSim.toFixed(2)} 元</strong>）迅速向风险中性基本面（${avgFV.toFixed(2)} 元）靠拢，正泡沫几乎被完全纠偏。`)
         : `禁止做空时，看空观点无法转化为有效卖盘，模拟均价（<strong>${avgSim.toFixed(2)} 元</strong>）同时高于风险中性均值（${avgFV.toFixed(2)} 元）与风险厌恶保留价（${avgCE.toFixed(2)} 元），溢价缺口达 <strong>+${(avgSim - avgCE).toFixed(2)} 元</strong>。`;
 
       const c2 = fixSupply
@@ -810,29 +887,90 @@
       const hi = Math.ceil((Math.max(...allVals) + 0.3) * 2) / 2;
       drawChart('chart-lab', {
         labels: ROUND_LABELS,
+        xLabel: '交易轮次',
+        yLabel: '价格 / 估值 (元)',
         yMin: lo, yMax: hi,
         series: [
           { data: EMP_PRICES, color: '#94a3b8', width: 1.8 },
-          { data: fvPath, color: '#be123c', dash: [6, 4], width: 2.1, points: false },
-          { data: cePath, color: '#b45309', dash: [3, 3], width: 2.1 },
-          { data: simPath, color: '#0f766e', fill: 'rgba(15,118,110,0.10)', width: 2.8 }
+          { data: fvPath, color: '#dc2626', dash: [6, 4], width: 2.1, points: false },
+          { data: cePath, color: '#d97706', dash: [3, 3], width: 2.2 },
+          { data: simPath, color: '#059669', fill: 'rgba(5,150,105,0.10)', width: 2.8, smooth: true, tension: 0.25 }
         ]
       });
     }
 
     // ==================== TAB 3: 6-ROUND MONTE CARLO ====================
+    function getCustomMoves() {
+      return [1,2,3,4,5,6].map(k => Math.max(-6, Math.min(6, parseInt(document.getElementById('mc-r' + k).value, 10) || 0)));
+    }
+
+    function checkCustomFeasibility() {
+      const moves = getCustomMoves();
+      const warnEl = document.getElementById('mc-feasibility-warn');
+      const runBtn = document.getElementById('btn-run-mc');
+      const statusEl = document.getElementById('mc-status');
+      let maxBonds = 3;
+      let maxCash = 20.0;
+      const issues = [];
+      const fixedMoves = [];
+      for (let t = 0; t < 6; t++) {
+        const mv = moves[t], px = EMP_PRICES[t];
+        if (mv < 0) {
+          if (-mv > maxBonds) {
+            issues.push(`第 ${t + 1} 轮目标卖出 ${-mv} 张，但即便全程零违约此时最多仅持有 ${maxBonds} 张（禁止做空）`);
+          }
+          const sell = Math.min(-mv, maxBonds);
+          fixedMoves.push(-sell);
+          maxBonds -= sell;
+          maxCash += sell * px;
+        } else if (mv > 0) {
+          const maxBuy = Math.floor(maxCash / px);
+          if (mv > maxBuy) {
+            issues.push(`第 ${t + 1} 轮目标买入 ${mv} 张，但即便零违约累计现金上限仅够买入 ${maxBuy} 张（禁止透支）`);
+          }
+          const buy = Math.min(mv, maxBuy);
+          fixedMoves.push(buy);
+          maxBonds += buy;
+          maxCash -= buy * px;
+        } else {
+          fixedMoves.push(0);
+        }
+        maxCash += maxBonds * 1.0; // best-case coupon income (0 defaults)
+      }
+      if (issues.length > 0) {
+        warnEl.style.display = 'block';
+        warnEl.innerHTML = '<strong>策略违反实验规则，已拦截模拟：</strong>' + issues.join('；') + '。<button type="button" id="btn-fix-mc" class="fix-btn">一键修正为可行上限</button>';
+        runBtn.disabled = true;
+        statusEl.textContent = '参数违规（请修正后运行）';
+        statusEl.className = 'badge badge-rose';
+        document.getElementById('btn-fix-mc').addEventListener('click', () => {
+          fixedMoves.forEach((v, idx) => { document.getElementById('mc-r' + (idx + 1)).value = v; });
+          checkCustomFeasibility();
+          runMonteCarlo();
+        });
+        return false;
+      } else {
+        warnEl.style.display = 'none';
+        warnEl.innerHTML = '';
+        runBtn.disabled = false;
+        statusEl.className = 'badge badge-teal';
+        return true;
+      }
+    }
+
     function runMonteCarlo() {
+      if (!checkCustomFeasibility()) return;
       const N = parseInt(document.getElementById('mc-runs').value, 10) || 20000;
-      const movesCustom = [1,2,3,4,5,6].map(k => Math.max(-3, Math.min(3, parseInt(document.getElementById('mc-r' + k).value, 10) || 0)));
+      const movesCustom = getCustomMoves();
       const pDef = 1 / 6;
       const fmtM = v => (v > 0 ? '+' + v : '' + v);
 
       const strategies = [
-        { key: 'early', name: 'A. 首轮 6.60 元全部清仓 (-3,0,0,0,0,0)', color: '#0f766e', moves: [-3, 0, 0, 0, 0, 0] },
-        { key: 'hgroup', name: 'B. H 组分批高价卖出 (0,-1,-1,0,-1,0)', color: '#b45309', moves: [0, -1, -1, 0, -1, 0] },
+        { key: 'early', name: 'A. 首轮 6.60 元全部清仓 (-3,0,0,0,0,0)', color: '#10b981', moves: [-3, 0, 0, 0, 0, 0] },
+        { key: 'hgroup', name: 'B. H 组分批高价卖出 (0,-1,-1,0,-1,0)', color: '#f59e0b', moves: [0, -1, -1, 0, -1, 0] },
         { key: 'passive', name: 'C. 全程不交易被动持有 (0,0,0,0,0,0)', color: '#64748b', moves: [0, 0, 0, 0, 0, 0] },
-        { key: 'aggr', name: 'D. 激进净买入 4 张 (+2,+1,+1,0,0,0)', color: '#be123c', moves: [2, 1, 1, 0, 0, 0] },
-        { key: 'custom', name: `自定义六轮策略 (${movesCustom.map(fmtM).join(',')})`, color: '#1b365d', moves: movesCustom }
+        { key: 'aggr', name: 'D. 激进净买入 4 张 (+2,+1,+1,0,0,0)', color: '#e11d48', moves: [2, 1, 1, 0, 0, 0] },
+        { key: 'custom', name: `自定义六轮策略 (${movesCustom.map(fmtM).join(',')})`, color: '#2563eb', moves: movesCustom }
       ];
 
       const binMin = 14, binMax = 62, binStep = 2;
@@ -844,22 +982,25 @@
       const legendItems = [];
       const tableRows = [];
       let maxPct = 10;
+      let customStats = { mean: 38.0, actualNet: 0, truncRate: 0 };
 
       strategies.forEach(st => {
         const res = new Float64Array(N);
         const hist = new Array(numBins).fill(0);
-        let sum = 0, gt45 = 0, lt30 = 0;
+        let sum = 0, gt45 = 0, lt30 = 0, sumActualNet = 0, truncRuns = 0;
 
         for (let i = 0; i < N; i++) {
-          let cash = 20.0, bonds = 3;
+          let cash = 20.0, bonds = 3, runNet = 0, truncated = false;
           for (let t = 0; t < 6; t++) {
             const mv = st.moves[t], px = EMP_PRICES[t];
             if (mv > 0) {
               const buy = Math.min(mv, Math.floor(cash / px));
-              bonds += buy; cash -= buy * px;
+              if (buy < mv) truncated = true;
+              bonds += buy; cash -= buy * px; runNet += buy;
             } else if (mv < 0) {
               const sell = Math.min(-mv, bonds);
-              bonds -= sell; cash += sell * px;
+              if (sell < -mv) truncated = true;
+              bonds -= sell; cash += sell * px; runNet -= sell;
             }
             cash += bonds * 1.0;
             let survived = 0;
@@ -867,7 +1008,8 @@
             bonds = survived;
           }
           const w = cash + bonds * 6.0;
-          res[i] = w; sum += w;
+          res[i] = w; sum += w; sumActualNet += runNet;
+          if (truncated) truncRuns++;
           if (w >= 45.0) gt45++;
           if (w < 30.0) lt30++;
           const idx = Math.floor((w - binMin) / binStep);
@@ -883,21 +1025,24 @@
         const med = sorted[Math.floor(N * 0.5)];
         const p90 = sorted[Math.floor(N * 0.9)];
 
-        const pctData = hist.map(cnt => {
-          const pVal = Number(((cnt / N) * 100).toFixed(2));
-          if (st.key !== 'early' && pVal > maxPct) maxPct = pVal;
-          return pVal;
-        });
+        if (st.key === 'custom') {
+          customStats = { mean, actualNet: sumActualNet / N, truncRate: (truncRuns / N) * 100 };
+        }
 
-        // Cap deterministic spike visually at chart top so smooth curves stay readable
-        const displayData = st.key === 'early' ? pctData.map(v => Math.min(v, Math.ceil(maxPct * 1.15))) : pctData;
+        const pctData = hist.map(cnt => Number(((cnt / N) * 100).toFixed(2)));
+        const peakVal = Math.max(...pctData);
+        // Ignore single-bin deterministic spikes (>60%) when sizing yMax so stochastic curves stay readable
+        if (peakVal <= 60 && peakVal > maxPct) maxPct = peakVal;
 
         series.push({
-          data: displayData,
+          rawData: pctData,
+          data: pctData,
           color: st.color,
-          fill: st.key === 'custom' ? 'rgba(27,54,93,0.12)' : null,
+          fill: st.key === 'custom' ? 'rgba(37,99,235,0.12)' : null,
           width: st.key === 'custom' ? 2.8 : 2.0,
-          points: false
+          points: false,
+          smooth: true,
+          tension: 0.42
         });
         legendItems.push(`<span class="legend-item"><span class="swatch" style="background:${st.color}"></span>${st.name} (均值 ${mean.toFixed(1)})</span>`);
 
@@ -919,14 +1064,31 @@
       document.getElementById('mc-table-body').innerHTML = tableRows.join('');
       document.getElementById('mc-status').textContent = `已完成 ${N.toLocaleString()} 次六轮模拟`;
 
+      const targetNet = movesCustom.reduce((a, b) => a + b, 0);
+      const actNet = customStats.actualNet;
+      const dirLabel = actNet < -0.05 ? '净卖出偏防守' : (actNet > 0.05 ? '净买入偏激进' : '近似零净头寸');
+      const truncNote = customStats.truncRate > 0.05
+        ? `（注：因随机违约消耗持仓或现金/卖空上限限制，有 <strong>${customStats.truncRate.toFixed(1)}%</strong> 的模拟路径触发了自动截断，实际平均净成交为 <strong>${actNet > 0 ? '+' : ''}${actNet.toFixed(2)} 张</strong>，与目标委托合计 ${targetNet > 0 ? '+' : ''}${targetNet} 张存在差异。）`
+        : `（全部模拟路径均未触发仓位或现金截断，实际净成交严格等于目标委托 ${actNet > 0 ? '+' : ''}${actNet.toFixed(2)} 张。）`;
+
+      document.getElementById('mc-eval-box').innerHTML = `
+        <div class="diag-title">自定义六轮策略诊断（实际平均净成交：${actNet > 0 ? '+' : ''}${actNet.toFixed(2)} 张 · ${dirLabel}）</div>
+        <div>在实测正泡沫均价路径（6.60 → 6.30 元）下，你的自定义策略模拟期望财富为 <strong>${customStats.mean.toFixed(2)} 元</strong>（较 38.00 元理论初始基准 <strong>${(customStats.mean - 38) >= 0 ? '+' : ''}${(customStats.mean - 38).toFixed(2)} 元</strong>）。${actNet < -0.05 ? '在正溢价市场中持续净卖出可同时锁定价格溢价并压降违约方差，长期占优于被动持有与追高买入。' : (actNet > 0.05 ? '在正溢价市场中净买入既承担即期负期望，又扩大违约本金清零的左尾风险，建议尝试调整为负值（逢高卖出）对比分布变化。' : '净头寸接近零时，策略期望贴近 38.00 元理论基准，最终名次高度依赖随机违约抽样路径。')} ${truncNote}</div>
+      `;
+
+      const chartYMax = mcScaleMode === 'full' ? 100 : Math.max(30, Math.ceil((maxPct * 1.15) / 5) * 5);
+      series.forEach(s => { s.data = s.rawData.map(v => Math.min(v, chartYMax)); });
+
       drawChart('chart-mc', {
         labels: binLabels,
-        yMin: 0, yMax: Math.ceil((maxPct * 1.15) / 5) * 5,
+        xLabel: '期末总财富区间 (元)',
+        yLabel: '频率占比 (%)',
+        yMin: 0, yMax: chartYMax,
         yFmt: v => v.toFixed(0) + '%',
         xNumMin: binMin, xNumMax: binMax - binStep,
         vLines: [
           { val: 38.0, color: '#64748b', label: '期望 38.0' },
-          { val: 46.4, color: '#1b365d', label: 'H组 46.4' }
+          { val: 46.4, color: '#1d3557', label: 'H组 46.4' }
         ],
         series
       });
@@ -934,6 +1096,7 @@
 
     // ==================== WIRING ====================
     let currentTab = 'empirical';
+    let mcScaleMode = 'full';
     function switchTab(target) {
       currentTab = target;
       ['empirical', 'lab', 'mc'].forEach(t => {
@@ -1007,6 +1170,18 @@
       });
 
       document.getElementById('btn-run-mc').addEventListener('click', runMonteCarlo);
+      document.querySelectorAll('#mc-scale-group button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#mc-scale-group button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          mcScaleMode = btn.dataset.scale;
+          runMonteCarlo();
+        });
+      });
+      ['mc-r1','mc-r2','mc-r3','mc-r4','mc-r5','mc-r6'].forEach(id => {
+        document.getElementById(id).addEventListener('input', checkCustomFeasibility);
+        document.getElementById(id).addEventListener('change', checkCustomFeasibility);
+      });
 
       window.addEventListener('resize', () => {
         if (currentTab === 'empirical') drawEmpiricalCharts();
